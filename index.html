@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZAKirov Messenger</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="bg"></div>
+
+    <section class="auth-card glass" id="authView">
+      <h1>ZAKirov</h1>
+      <p class="muted">Регистрация / вход по email и паролю</p>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="login">Вход</button>
+        <button class="tab" data-tab="register">Регистрация</button>
+      </div>
+
+      <form id="loginForm" class="form active">
+        <input id="loginEmail" type="email" placeholder="Email" required />
+        <input id="loginPassword" type="password" placeholder="Пароль" required />
+        <button>Войти</button>
+      </form>
+
+      <form id="registerForm" class="form">
+        <input id="regName" placeholder="Имя" required />
+        <input id="regUsername" placeholder="Юзернейм (без @)" required />
+        <input id="regEmail" type="email" placeholder="Email" required />
+        <input id="regPassword" type="password" placeholder="Пароль" required />
+        <button>Создать аккаунт</button>
+      </form>
+
+      <p id="authError" class="error"></p>
+    </section>
+
+    <div class="app hidden" id="appView">
+      <aside class="sidebar glass">
+        <div class="brand-row">
+          <div class="logo">Z</div>
+          <div>
+            <h2>ZAKirov</h2>
+            <p id="meLine" class="muted"></p>
+          </div>
+          <button id="logoutBtn" class="ghost">Выйти</button>
+        </div>
+
+        <label class="search-wrap">
+          <span>@</span>
+          <input id="contactSearch" placeholder="Поиск по юзернейму" />
+        </label>
+
+        <ul id="searchResults" class="search-results"></ul>
+
+        <h3>Чаты</h3>
+        <ul id="chatList" class="chat-list"></ul>
+      </aside>
+
+      <main class="chat glass">
+        <header class="chat-head" id="chatHead">Выберите контакт</header>
+        <section id="messages" class="messages"></section>
+        <footer class="composer">
+          <input id="messageInput" placeholder="Сообщение..." />
+          <button id="sendBtn">Отправить</button>
+        </footer>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
