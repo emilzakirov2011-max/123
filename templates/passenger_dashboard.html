@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Заказ поездки</h2>
+<form method="post" class="card form-grid">
+  <label>Откуда <input name="from_address" required></label>
+  <label>Куда <input name="to_address" required></label>
+  <label>Расстояние (км) <input type="number" step="0.1" min="0.1" name="distance_km" required></label>
+  <button class="btn" type="submit">Заказать такси</button>
+</form>
+
+<h3>Мои поездки</h3>
+<div class="card">
+<table>
+  <tr><th>ID</th><th>Маршрут</th><th>Водитель</th><th>Статус</th><th>Стоимость</th></tr>
+  {% for ride in rides %}
+  <tr>
+    <td>{{ ride['id'] }}</td>
+    <td>{{ ride['from_address'] }} → {{ ride['to_address'] }}</td>
+    <td>{{ ride['driver_name'] or 'Ожидается' }}</td>
+    <td><span class="status {{ ride['status'] }}">{{ ride['status'] }}</span></td>
+    <td>{{ ride['fare'] }} ₽</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">Пока нет заказов</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

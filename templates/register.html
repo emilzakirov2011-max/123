@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Регистрация</h2>
+<form method="post" class="card form-grid">
+  <label>Имя <input name="name" required></label>
+  <label>Email <input type="email" name="email" required></label>
+  <label>Пароль <input type="password" name="password" required></label>
+  <label>Роль
+    <select name="role">
+      <option value="passenger">Пассажир</option>
+      <option value="driver">Водитель</option>
+    </select>
+  </label>
+  <button class="btn" type="submit">Создать аккаунт</button>
+</form>
+{% endblock %}

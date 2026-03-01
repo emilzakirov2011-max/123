@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Свободные заказы</h2>
+<div class="card">
+<table>
+  <tr><th>ID</th><th>Пассажир</th><th>Маршрут</th><th>Расстояние</th><th>Действие</th></tr>
+  {% for ride in open_rides %}
+  <tr>
+    <td>{{ ride['id'] }}</td>
+    <td>{{ ride['passenger_name'] }}</td>
+    <td>{{ ride['from_address'] }} → {{ ride['to_address'] }}</td>
+    <td>{{ ride['distance_km'] }} км</td>
+    <td>
+      <form method="post" action="{{ url_for('accept_ride', ride_id=ride['id']) }}">
+        <button class="btn" type="submit">Принять</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">Нет доступных заказов</td></tr>
+  {% endfor %}
+</table>
+</div>
+
+<h2>Мои заказы</h2>
+<div class="card">
+<table>
+  <tr><th>ID</th><th>Пассажир</th><th>Маршрут</th><th>Статус</th><th>Обновить</th></tr>
+  {% for ride in my_rides %}
+  <tr>
+    <td>{{ ride['id'] }}</td>
+    <td>{{ ride['passenger_name'] }}</td>
+    <td>{{ ride['from_address'] }} → {{ ride['to_address'] }}</td>
+    <td><span class="status {{ ride['status'] }}">{{ ride['status'] }}</span></td>
+    <td>
+      <form method="post" action="{{ url_for('update_ride_status', ride_id=ride['id']) }}" class="inline-form">
+        <select name="status">
+          <option value="in_progress">В пути</option>
+          <option value="completed">Завершен</option>
+          <option value="cancelled">Отменен</option>
+        </select>
+        <button class="btn secondary" type="submit">Обновить</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">У вас пока нет заказов</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}
