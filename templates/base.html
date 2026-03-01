@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Едем.Едем</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}">Едем.Едем</a>
+  <nav>
+    {% if current_user %}
+      {% if current_user['role'] == 'passenger' %}<a href="{{ url_for('passenger_dashboard') }}">Мои поездки</a>{% endif %}
+      {% if current_user['role'] == 'driver' %}<a href="{{ url_for('driver_dashboard') }}">Панель водителя</a>{% endif %}
+      {% if current_user['role'] == 'admin' %}<a href="{{ url_for('admin_dashboard') }}">Админ</a>{% endif %}
+      <a href="{{ url_for('logout') }}">Выход</a>
+    {% else %}
+      <a href="{{ url_for('login') }}">Вход</a>
+      <a href="{{ url_for('register') }}">Регистрация</a>
+    {% endif %}
+  </nav>
+</header>
+
+<main class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

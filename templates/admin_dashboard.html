@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Админ-панель</h2>
+<div class="stats-grid">
+  <div class="card"><h3>Пользователей</h3><p>{{ stats['users'] }}</p></div>
+  <div class="card"><h3>Всего поездок</h3><p>{{ stats['rides'] }}</p></div>
+  <div class="card"><h3>Завершенных</h3><p>{{ stats['completed'] }}</p></div>
+  <div class="card"><h3>Выручка</h3><p>{{ stats['revenue'] }} ₽</p></div>
+</div>
+{% endblock %}

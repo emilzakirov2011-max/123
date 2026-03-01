@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero">
+  <h1>Сервис такси «Едем.Едем»</h1>
+  <p>Заказывайте поездки, управляйте статусами и отслеживайте выполнение заказов в реальном времени.</p>
+  <div class="row gap">
+    <a class="btn" href="{{ url_for('register') }}">Начать</a>
+    <a class="btn secondary" href="{{ url_for('login') }}">У меня уже есть аккаунт</a>
+  </div>
+  <p><b>Тестовый админ:</b> admin@edem-edem.ru / admin123</p>
+</section>
+{% endblock %}
