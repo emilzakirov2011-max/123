@@ -1,362 +1,260 @@
 const state = {
-  user: {
-    name: 'Zakirov User',
-    status: 'В сети',
-  },
-  chats: [
-    {
-      id: crypto.randomUUID(),
-      title: 'Команда разработки',
-      avatar: 'DR',
-      online: 12,
-      messages: [
-        { byMe: false, text: 'Привет! Готовим релиз сегодня?', ts: new Date(Date.now() - 3600_000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
-        { byMe: true, text: 'Да, уже на финальном тестировании 🚀', ts: new Date(Date.now() - 3400_000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
-      ],
-    },
-    {
-      id: crypto.randomUUID(),
-      title: 'Семья',
-      avatar: 'FM',
-      online: 4,
-      messages: [{ byMe: false, text: 'Не забудь перезвонить вечером ❤️', ts: '19:05' }],
-    },
-  ],
+  token: localStorage.getItem('zak_token') || '',
+  me: null,
+  chats: [],
   activeChatId: null,
-  stats: {
-    messagesToday: 0,
-    voiceToday: 0,
-  },
-  recorder: null,
-  recorderChunks: [],
-  activeStream: null,
-  callTimer: null,
+  messageTimer: null,
+  chatTimer: null,
+  presenceTimer: null,
 };
 
-const els = {
+const el = {
+  authView: document.getElementById('authView'),
+  appView: document.getElementById('appView'),
+  tabs: [...document.querySelectorAll('.tab')],
+  loginForm: document.getElementById('loginForm'),
+  registerForm: document.getElementById('registerForm'),
+  authError: document.getElementById('authError'),
+  loginEmail: document.getElementById('loginEmail'),
+  loginPassword: document.getElementById('loginPassword'),
+  regName: document.getElementById('regName'),
+  regUsername: document.getElementById('regUsername'),
+  regEmail: document.getElementById('regEmail'),
+  regPassword: document.getElementById('regPassword'),
+  meLine: document.getElementById('meLine'),
+  logoutBtn: document.getElementById('logoutBtn'),
+  contactSearch: document.getElementById('contactSearch'),
+  searchResults: document.getElementById('searchResults'),
   chatList: document.getElementById('chatList'),
+  chatHead: document.getElementById('chatHead'),
   messages: document.getElementById('messages'),
-  chatHeader: document.getElementById('chatHeader'),
   messageInput: document.getElementById('messageInput'),
   sendBtn: document.getElementById('sendBtn'),
-  searchInput: document.getElementById('searchInput'),
-  newChatBtn: document.getElementById('newChatBtn'),
-  audioCallBtn: document.getElementById('audioCallBtn'),
-  videoCallBtn: document.getElementById('videoCallBtn'),
-  callModal: document.getElementById('callModal'),
-  callTitle: document.getElementById('callTitle'),
-  callStatus: document.getElementById('callStatus'),
-  endCallBtn: document.getElementById('endCallBtn'),
-  muteBtn: document.getElementById('muteBtn'),
-  localPreview: document.getElementById('localPreview'),
-  statMessages: document.getElementById('statMessages'),
-  statVoice: document.getElementById('statVoice'),
-  userName: document.getElementById('userName'),
-  userAvatar: document.getElementById('userAvatar'),
-  statusSelect: document.getElementById('statusSelect'),
-  recordBtn: document.getElementById('recordBtn'),
-  themeToggle: document.getElementById('themeToggle'),
-  emojiBtn: document.getElementById('emojiBtn'),
-  attachBtn: document.getElementById('attachBtn'),
 };
 
-function saveState() {
-  localStorage.setItem('zakirovState', JSON.stringify({
-    chats: state.chats,
-    activeChatId: state.activeChatId,
-    stats: state.stats,
-    user: state.user,
-    theme: document.body.classList.contains('light') ? 'light' : 'dark',
-  }));
+async function api(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (state.token) headers.Authorization = `Bearer ${state.token}`;
+  const res = await fetch(path, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Ошибка запроса');
+  return data;
 }
 
-function loadState() {
-  const raw = localStorage.getItem('zakirovState');
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(raw);
-    if (parsed.chats?.length) state.chats = parsed.chats;
-    state.activeChatId = parsed.activeChatId || state.chats[0].id;
-    state.stats = parsed.stats || state.stats;
-    state.user = parsed.user || state.user;
-    if (parsed.theme === 'light') document.body.classList.add('light');
-  } catch {
-    console.warn('Не удалось прочитать сохраненное состояние');
-  }
+function switchTab(tab) {
+  el.tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  el.loginForm.classList.toggle('active', tab === 'login');
+  el.registerForm.classList.toggle('active', tab === 'register');
+  el.authError.textContent = '';
 }
 
-function getActiveChat() {
-  return state.chats.find((c) => c.id === state.activeChatId) || state.chats[0];
+function showApp() {
+  el.authView.classList.add('hidden');
+  el.appView.classList.remove('hidden');
 }
 
-function renderChatList(filter = '') {
-  els.chatList.innerHTML = '';
-  const query = filter.trim().toLowerCase();
-  const filtered = state.chats.filter((chat) => chat.title.toLowerCase().includes(query));
+function showAuth() {
+  el.authView.classList.remove('hidden');
+  el.appView.classList.add('hidden');
+}
 
-  for (const chat of filtered) {
+async function login(email, password) {
+  const data = await api('/api/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+  state.token = data.token;
+  state.me = data.me;
+  localStorage.setItem('zak_token', state.token);
+}
+
+async function register(payload) {
+  await api('/api/register', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+function renderMe() {
+  el.meLine.textContent = `${state.me.name} · @${state.me.username}`;
+}
+
+function statusBadge(status, typing) {
+  if (typing) return '<span class="badge typing">печатает...</span>';
+  if (status === 'в сети') return '<span class="badge">в сети</span>';
+  if (status === 'был недавно') return '<span class="badge recent">был недавно</span>';
+  return '<span class="badge recent">не в сети</span>';
+}
+
+function renderChats() {
+  el.chatList.innerHTML = '';
+  state.chats.forEach((chat) => {
     const li = document.createElement('li');
     li.className = `chat-item ${chat.id === state.activeChatId ? 'active' : ''}`;
-    li.innerHTML = `
-      <div class="avatar">${chat.avatar}</div>
-      <div>
-        <strong>${chat.title}</strong>
-        <div class="muted">${chat.messages.at(-1)?.text || 'Нет сообщений'}</div>
-      </div>
-      <small>${chat.online}</small>
-    `;
-    li.addEventListener('click', () => {
+    li.innerHTML = `<div><strong>${chat.user.name}</strong><div class="muted">@${chat.user.username} · ${chat.lastMessage || 'Сообщений пока нет'}</div></div>${statusBadge(chat.user.status, chat.typing)}`;
+    li.onclick = async () => {
       state.activeChatId = chat.id;
-      renderAll();
-      saveState();
-    });
-    els.chatList.append(li);
-  }
-}
-
-function renderHeader() {
-  const chat = getActiveChat();
-  els.chatHeader.innerHTML = `
-    <div style="display:flex;gap:10px;align-items:center;">
-      <div class="avatar">${chat.avatar}</div>
-      <div>
-        <strong>${chat.title}</strong>
-        <div style="color:var(--muted);font-size:0.84rem;">Участников онлайн: ${chat.online}</div>
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;">
-      <button class="icon-btn" id="headerAudio">📞</button>
-      <button class="icon-btn" id="headerVideo">🎥</button>
-    </div>
-  `;
-
-  document.getElementById('headerAudio').onclick = () => startCall('audio');
-  document.getElementById('headerVideo').onclick = () => startCall('video');
-}
-
-function renderMessages() {
-  const chat = getActiveChat();
-  els.messages.innerHTML = '';
-
-  for (const msg of chat.messages) {
-    const div = document.createElement('article');
-    div.className = `message ${msg.byMe ? 'me' : ''}`;
-    if (msg.type === 'voice') {
-      div.innerHTML = `
-        <div>🎙️ Голосовое сообщение</div>
-        <audio controls src="${msg.audio}"></audio>
-        <span class="meta">${msg.ts}</span>
-      `;
-    } else {
-      div.innerHTML = `${msg.text}<span class="meta">${msg.ts}</span>`;
-    }
-    els.messages.append(div);
-  }
-
-  els.messages.scrollTop = els.messages.scrollHeight;
-}
-
-function renderStats() {
-  els.statMessages.textContent = state.stats.messagesToday;
-  els.statVoice.textContent = state.stats.voiceToday;
-  els.userName.textContent = state.user.name;
-  els.userAvatar.textContent = state.user.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-  els.statusSelect.value = state.user.status;
-}
-
-function renderAll() {
-  renderChatList(els.searchInput.value);
-  renderHeader();
-  renderMessages();
-  renderStats();
-}
-
-function sendTextMessage(text) {
-  if (!text.trim()) return;
-  const chat = getActiveChat();
-  chat.messages.push({
-    byMe: true,
-    text,
-    ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      await loadMessages();
+      renderChats();
+    };
+    el.chatList.append(li);
   });
-
-  state.stats.messagesToday += 1;
-
-  setTimeout(() => {
-    chat.messages.push({
-      byMe: false,
-      text: autoReply(text),
-      ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    });
-    renderAll();
-    saveState();
-  }, 700);
-
-  renderAll();
-  saveState();
 }
 
-function autoReply(text) {
-  const bank = [
-    'Отличная идея! 👍',
-    'Принято, добавлю в план.',
-    `Уточни, пожалуйста: "${text.slice(0, 30)}"?`,
-    'Супер, ZAKirov уже в деле 😎',
-  ];
-  return bank[Math.floor(Math.random() * bank.length)];
+function fmt(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function addNewChat() {
-  const title = prompt('Название нового чата:');
-  if (!title) return;
-  const avatar = title.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-
-  const chat = {
-    id: crypto.randomUUID(),
-    title,
-    avatar,
-    online: Math.floor(Math.random() * 14) + 1,
-    messages: [{ byMe: false, text: `Добро пожаловать в чат «${title}»`, ts: 'сейчас' }],
-  };
-
-  state.chats.unshift(chat);
-  state.activeChatId = chat.id;
-  renderAll();
-  saveState();
+async function loadChats() {
+  const data = await api('/api/chats');
+  state.chats = data.chats;
+  if (!state.activeChatId && state.chats.length) state.activeChatId = state.chats[0].id;
+  renderChats();
 }
 
-async function startCall(mode) {
-  try {
-    const constraints = mode === 'video' ? { audio: true, video: true } : { audio: true, video: false };
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-    state.activeStream = stream;
-
-    els.callTitle.textContent = mode === 'video' ? 'Видео звонок' : 'Аудио звонок';
-    els.callStatus.textContent = 'Соединение установлено · 00:00';
-    els.callModal.classList.remove('hidden');
-
-    els.localPreview.srcObject = mode === 'video' ? stream : null;
-    els.localPreview.style.display = mode === 'video' ? 'block' : 'none';
-
-    let sec = 0;
-    state.callTimer = setInterval(() => {
-      sec += 1;
-      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
-      const ss = String(sec % 60).padStart(2, '0');
-      els.callStatus.textContent = `Соединение установлено · ${mm}:${ss}`;
-    }, 1000);
-  } catch {
-    alert('Не удалось получить доступ к микрофону/камере.');
-  }
-}
-
-function endCall() {
-  if (state.callTimer) clearInterval(state.callTimer);
-  if (state.activeStream) {
-    state.activeStream.getTracks().forEach((t) => t.stop());
-  }
-  els.callModal.classList.add('hidden');
-  els.localPreview.srcObject = null;
-  state.activeStream = null;
-}
-
-async function toggleVoiceRecording() {
-  if (state.recorder && state.recorder.state === 'recording') {
-    state.recorder.stop();
-    els.recordBtn.textContent = '🎙️';
+async function loadMessages() {
+  if (!state.activeChatId) {
+    el.messages.innerHTML = '';
+    el.chatHead.textContent = 'Выберите контакт';
     return;
   }
-
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const recorder = new MediaRecorder(stream);
-    state.recorder = recorder;
-    state.recorderChunks = [];
-
-    recorder.ondataavailable = (e) => state.recorderChunks.push(e.data);
-    recorder.onstop = () => {
-      const blob = new Blob(state.recorderChunks, { type: 'audio/webm' });
-      const url = URL.createObjectURL(blob);
-      const chat = getActiveChat();
-      chat.messages.push({
-        byMe: true,
-        type: 'voice',
-        audio: url,
-        ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      });
-      state.stats.voiceToday += 1;
-      state.stats.messagesToday += 1;
-      stream.getTracks().forEach((t) => t.stop());
-      renderAll();
-      saveState();
-    };
-
-    recorder.start();
-    els.recordBtn.textContent = '⏹️';
-  } catch {
-    alert('Не удалось начать запись голосового сообщения.');
-  }
+  const data = await api(`/api/chats/${state.activeChatId}/messages`);
+  el.chatHead.innerHTML = `<div><strong>${data.other.name}</strong> <span class="muted">@${data.other.username}</span></div>${statusBadge(data.other.status, data.typing)}`;
+  el.messages.innerHTML = '';
+  data.messages.forEach((m) => {
+    const d = document.createElement('article');
+    d.className = `msg ${m.me ? 'me' : ''}`;
+    d.innerHTML = `${m.text}<span class="meta">${fmt(m.ts)}</span>`;
+    el.messages.append(d);
+  });
+  el.messages.scrollTop = el.messages.scrollHeight;
 }
 
-function setupEvents() {
-  els.sendBtn.addEventListener('click', () => {
-    sendTextMessage(els.messageInput.value);
-    els.messageInput.value = '';
-  });
+async function sendMessage() {
+  if (!state.activeChatId) return;
+  const text = el.messageInput.value.trim();
+  if (!text) return;
+  el.messageInput.value = '';
+  await api(`/api/chats/${state.activeChatId}/messages`, { method: 'POST', body: JSON.stringify({ text }) });
+  await loadChats();
+  await loadMessages();
+}
 
-  els.messageInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      sendTextMessage(els.messageInput.value);
-      els.messageInput.value = '';
+let typingTimeout;
+async function sendTyping(active) {
+  if (!state.activeChatId) return;
+  try {
+    await api(`/api/chats/${state.activeChatId}/typing`, { method: 'POST', body: JSON.stringify({ typing: active }) });
+  } catch {}
+}
+
+async function searchUsers() {
+  const q = el.contactSearch.value.trim();
+  if (!q) {
+    el.searchResults.innerHTML = '';
+    return;
+  }
+  const data = await api(`/api/users/search?q=${encodeURIComponent(q)}`);
+  el.searchResults.innerHTML = '';
+  data.users.forEach((u) => {
+    const li = document.createElement('li');
+    li.className = 'user-item';
+    li.innerHTML = `<div><strong>${u.name}</strong><div class="muted">@${u.username}</div></div>${statusBadge(u.status, false)}`;
+    li.onclick = async () => {
+      const r = await api('/api/chats/start', { method: 'POST', body: JSON.stringify({ username: u.username }) });
+      state.activeChatId = r.chatId;
+      el.searchResults.innerHTML = '';
+      el.contactSearch.value = '';
+      await loadChats();
+      await loadMessages();
+    };
+    el.searchResults.append(li);
+  });
+}
+
+async function heartbeat() {
+  if (!state.token) return;
+  try { await api('/api/presence', { method: 'POST', body: '{}' }); } catch {}
+}
+
+async function setupAuthorized() {
+  showApp();
+  renderMe();
+  await loadChats();
+  await loadMessages();
+
+  clearInterval(state.chatTimer);
+  clearInterval(state.messageTimer);
+  clearInterval(state.presenceTimer);
+
+  state.chatTimer = setInterval(loadChats, 2500);
+  state.messageTimer = setInterval(loadMessages, 1800);
+  state.presenceTimer = setInterval(heartbeat, 12000);
+  heartbeat();
+}
+
+function bindEvents() {
+  el.tabs.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  el.loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await login(el.loginEmail.value.trim(), el.loginPassword.value);
+      await setupAuthorized();
+    } catch (err) {
+      el.authError.textContent = err.message;
     }
   });
 
-  els.searchInput.addEventListener('input', () => renderChatList(els.searchInput.value));
-  els.newChatBtn.addEventListener('click', addNewChat);
-
-  els.audioCallBtn.addEventListener('click', () => startCall('audio'));
-  els.videoCallBtn.addEventListener('click', () => startCall('video'));
-  els.endCallBtn.addEventListener('click', endCall);
-
-  els.muteBtn.addEventListener('click', () => {
-    if (!state.activeStream) return;
-    const track = state.activeStream.getAudioTracks()[0];
-    if (!track) return;
-    track.enabled = !track.enabled;
-    els.muteBtn.textContent = track.enabled ? '🔇 Микрофон' : '🔊 Включить звук';
+  el.registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await register({
+        name: el.regName.value.trim(),
+        username: el.regUsername.value.trim().replace(/^@+/, ''),
+        email: el.regEmail.value.trim(),
+        password: el.regPassword.value,
+      });
+      switchTab('login');
+      el.authError.textContent = 'Регистрация успешна. Теперь войдите.';
+    } catch (err) {
+      el.authError.textContent = err.message;
+    }
   });
 
-  els.recordBtn.addEventListener('click', toggleVoiceRecording);
-
-  els.themeToggle.addEventListener('click', () => {
-    document.body.classList.toggle('light');
-    els.themeToggle.textContent = document.body.classList.contains('light') ? '☀️' : '🌙';
-    saveState();
+  el.logoutBtn.addEventListener('click', async () => {
+    try { await api('/api/logout', { method: 'POST', body: '{}' }); } catch {}
+    state.token = '';
+    state.me = null;
+    localStorage.removeItem('zak_token');
+    clearInterval(state.chatTimer);
+    clearInterval(state.messageTimer);
+    clearInterval(state.presenceTimer);
+    showAuth();
   });
 
-  els.statusSelect.addEventListener('change', () => {
-    state.user.status = els.statusSelect.value;
-    saveState();
+  el.sendBtn.addEventListener('click', sendMessage);
+  el.messageInput.addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') {
+      await sendMessage();
+      await sendTyping(false);
+      return;
+    }
+    sendTyping(true);
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => sendTyping(false), 1200);
   });
 
-  els.emojiBtn.addEventListener('click', () => {
-    els.messageInput.value += ' 😊🔥🎯';
-    els.messageInput.focus();
-  });
-
-  els.attachBtn.addEventListener('click', () => {
-    const fakeFile = `Файл_${Math.floor(Math.random() * 1000)}.png`;
-    sendTextMessage(`📎 Отправлен файл: ${fakeFile}`);
+  el.contactSearch.addEventListener('input', () => {
+    searchUsers().catch((e) => { el.authError.textContent = e.message; });
   });
 }
 
-function init() {
-  loadState();
-  if (!state.activeChatId && state.chats.length) {
-    state.activeChatId = state.chats[0].id;
+async function bootstrap() {
+  bindEvents();
+  if (!state.token) return;
+  try {
+    const meData = await api('/api/me');
+    state.me = meData.me;
+    await setupAuthorized();
+  } catch {
+    localStorage.removeItem('zak_token');
+    state.token = '';
   }
-  renderAll();
-  setupEvents();
 }
 
-init();
+bootstrap();
