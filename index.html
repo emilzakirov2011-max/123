@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZAKirov Messenger</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <aside class="sidebar glass">
+        <div class="brand-row">
+          <div class="brand-badge">Z</div>
+          <div>
+            <h1>ZAKirov</h1>
+            <p>Modern Messenger</p>
+          </div>
+          <button class="icon-btn" id="themeToggle" title="Переключить тему">🌙</button>
+        </div>
+
+        <label class="search-wrap">
+          <span>🔎</span>
+          <input id="searchInput" placeholder="Поиск чатов..." />
+        </label>
+
+        <div class="section-title">Диалоги</div>
+        <ul class="chat-list" id="chatList"></ul>
+
+        <button class="primary-btn" id="newChatBtn">+ Новый чат</button>
+      </aside>
+
+      <main class="chat-area glass">
+        <header class="chat-header" id="chatHeader"></header>
+
+        <section class="messages" id="messages"></section>
+
+        <footer class="composer">
+          <div class="composer-tools">
+            <button class="icon-btn" id="attachBtn" title="Вложение">📎</button>
+            <button class="icon-btn" id="emojiBtn" title="Эмодзи">😊</button>
+            <button class="icon-btn" id="recordBtn" title="Голосовое сообщение">🎙️</button>
+          </div>
+          <input id="messageInput" placeholder="Введите сообщение..." />
+          <button class="send-btn" id="sendBtn">Отправить</button>
+        </footer>
+      </main>
+
+      <aside class="details glass" id="detailsPanel">
+        <h2>Профиль и настройки</h2>
+        <div class="profile-card">
+          <div class="avatar large" id="userAvatar">ZK</div>
+          <div>
+            <h3 id="userName">Zakirov User</h3>
+            <p>В сети</p>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button class="secondary-btn" id="audioCallBtn">📞 Аудио звонок</button>
+          <button class="secondary-btn" id="videoCallBtn">🎥 Видео звонок</button>
+        </div>
+
+        <div class="panel-block">
+          <h4>Статистика</h4>
+          <p>Сообщений сегодня: <strong id="statMessages">0</strong></p>
+          <p>Голосовых: <strong id="statVoice">0</strong></p>
+        </div>
+
+        <div class="panel-block">
+          <h4>Статус</h4>
+          <select id="statusSelect">
+            <option>В сети</option>
+            <option>Занят</option>
+            <option>Отошел</option>
+            <option>Невидимка</option>
+          </select>
+        </div>
+      </aside>
+    </div>
+
+    <div class="modal hidden" id="callModal">
+      <div class="modal-card glass">
+        <h3 id="callTitle">Звонок</h3>
+        <p id="callStatus">Подключение...</p>
+        <video id="localPreview" autoplay muted playsinline></video>
+        <div class="call-controls">
+          <button class="secondary-btn" id="muteBtn">🔇 Микрофон</button>
+          <button class="danger-btn" id="endCallBtn">❌ Завершить</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
