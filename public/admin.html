@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ZakMess Admin</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <section class="card" id="adminLogin">
+      <h1>ZakMess — Администратор</h1>
+      <input id="adminEmail" placeholder="Email администратора" type="email" />
+      <input id="adminPassword" placeholder="Пароль" type="password" />
+      <button id="adminLoginBtn">Войти</button>
+      <p id="adminError" class="error"></p>
+    </section>
+
+    <section class="card hidden" id="adminPanel">
+      <h2>Управление пользователями</h2>
+      <input id="newUserEmail" placeholder="Email пользователя" type="email" />
+      <input id="newUserPassword" placeholder="Временный пароль" type="text" />
+      <button id="createUserBtn">Добавить пользователя</button>
+      <div id="usersTable"></div>
+      <a href="/">К приложению</a>
+    </section>
+  </div>
+  <script src="/admin.js"></script>
+</body>
+</html>
