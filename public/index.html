@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>ZakMess</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <section id="welcome" class="card center">
+      <h1>Добро пожаловать в ZakMess</h1>
+      <p>Современный мессенджер в реальном времени</p>
+      <button id="continueBtn">Продолжить</button>
+      <a href="/admin.html">Панель администратора</a>
+    </section>
+
+    <section id="login" class="card hidden">
+      <h2>Вход</h2>
+      <input id="email" placeholder="Почта" type="email" />
+      <input id="password" placeholder="Пароль" type="password" />
+      <button id="loginBtn">Войти</button>
+      <p id="loginError" class="error"></p>
+    </section>
+
+    <section id="profileSetup" class="card hidden">
+      <h2>Заполните профиль</h2>
+      <input id="fullName" placeholder="Имя" />
+      <input id="username" placeholder="Имя пользователя (@... )" />
+      <input id="phone" placeholder="Номер телефона (необязательно)" />
+      <input id="avatar" type="file" accept="image/*" />
+      <button id="saveProfileBtn">Сохранить профиль</button>
+      <p id="profileError" class="error"></p>
+    </section>
+
+    <section id="app" class="hidden app-grid">
+      <aside class="card sidebar">
+        <h3>Профиль</h3>
+        <img id="meAvatar" class="avatar" alt="avatar" />
+        <div id="meInfo"></div>
+
+        <h3>Поиск по @username</h3>
+        <input id="searchUser" placeholder="@username" />
+        <button id="searchBtn">Найти</button>
+        <div id="searchResults"></div>
+
+        <h3>Контакты</h3>
+        <div id="contacts"></div>
+
+        <h3>Группы</h3>
+        <input id="groupName" placeholder="Название группы" />
+        <div id="groupMembers"></div>
+        <button id="createGroupBtn">Создать группу</button>
+        <div id="groups"></div>
+      </aside>
+
+      <main class="card chat">
+        <header>
+          <h2 id="chatTitle">Выберите контакт или группу</h2>
+          <div>
+            <button id="audioCallBtn">Аудио звонок</button>
+            <button id="videoCallBtn">Видео звонок</button>
+            <button id="hangupBtn">Завершить</button>
+          </div>
+        </header>
+        <video id="localVideo" autoplay muted playsinline></video>
+        <video id="remoteVideo" autoplay playsinline></video>
+        <div id="messages" class="messages"></div>
+        <div class="composer">
+          <textarea id="messageInput" placeholder="Сообщение"></textarea>
+          <button id="emojiBtn">😀</button>
+          <div id="emojiPicker" class="emoji hidden">
+            <button>😀</button><button>😂</button><button>❤️</button><button>🔥</button><button>👍</button><button>🙏</button>
+          </div>
+          <button id="voiceBtn">🎤</button>
+          <button id="sendBtn">Отправить</button>
+        </div>
+      </main>
+    </section>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
